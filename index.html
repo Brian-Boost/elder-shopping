@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>老人一键买菜清单生成器</title>
+  <style>
+    body{
+      font-family:"Microsoft YaHei",sans-serif;
+      background:#f6efe5;
+      margin:0;
+      padding:20px;
+      color:#333;
+    }
+    .box{
+      max-width:900px;
+      margin:0 auto;
+      background:#fffaf3;
+      border-radius:16px;
+      padding:20px;
+      box-shadow:0 8px 24px rgba(0,0,0,0.08);
+    }
+    h1{
+      color:#a44e22;
+      margin-top:0;
+    }
+    .row{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .item{
+      flex:1;
+      min-width:200px;
+    }
+    label{
+      display:block;
+      margin-bottom:6px;
+      font-weight:bold;
+    }
+    input,select,textarea{
+      width:100%;
+      padding:10px;
+      border:1px solid #d9c9b2;
+      border-radius:10px;
+      box-sizing:border-box;
+      font-size:16px;
+    }
+    textarea{
+      resize:vertical;
+    }
+    button{
+      background:#b65a2e;
+      color:#fff;
+      border:none;
+      padding:12px 18px;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:16px;
+      margin-right:10px;
+      margin-top:10px;
+    }
+    button:hover{
+      background:#94461f;
+    }
+    .result{
+      margin-top:20px;
+      padding:16px;
+      background:#fff;
+      border:1px solid #eadcc8;
+      border-radius:12px;
+      line-height:1.8;
+      white-space:pre-wrap;
+    }
+    .small{
+      color:#666;
+      font-size:14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>今天买什么？老人一键买菜助手</h1>
+    <p class="small">输入家庭情况，自动生成买菜清单、三天菜单和饮食提醒。</p>
+
+    <div class="row">
+      <div class="item">
+        <label>家庭人数</label>
+        <input id="people" type="number" value="2">
+      </div>
+      <div class="item">
+        <label>计划天数</label>
+        <select id="days">
+          <option value="2">2天</option>
+          <option value="3" selected>3天</option>
+          <option value="4">4天</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="item">
+        <label>预算（元）</label>
+        <input id="budget" type="number" value="80">
+      </div>
+      <div class="item">
+        <label>饮食偏好</label>
+        <select id="taste">
+          <option>清淡</option>
+          <option>家常菜</option>
+          <option>软烂易嚼</option>
+          <option>高蛋白</option>
+          <option>省钱实惠</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="item">
+        <label>健康情况</label>
+        <select id="health">
+          <option>无特殊</option>
+          <option>高血压</option>
+          <option>糖尿病</option>
+          <option>牙口一般</option>
+        </select>
+      </div>
+      <div class="item">
+        <label>忌口</label>
+        <select id="avoid">
+          <option>无</option>
+          <option>不吃辣</option>
+          <option>少盐</option>
+          <option>少糖</option>
+          <option>不吃海鲜</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="item" style="min-width:100%">
+        <label>补充说明</label>
+        <textarea id="extra" rows="3" placeholder="例如：喜欢西红柿鸡蛋，最好简单一点"></textarea>
+      </div>
+    </div>
+
+    <button onclick="makeList()">生成买菜清单</button>
+    <button onclick="copyText()">复制结果</button>
+
+    <div id="result" class="result">这里会显示生成结果。</div>
+  </div>
+
+  <script>
+    let finalText = "";
+
+    function makeList() {
+      var people = parseInt(document.getElementById("people").value) || 2;
+      var days = parseInt(document.getElementById("days").value) || 3;
+      var budget = parseInt(document.getElementById("budget").value) || 80;
+      var taste = document.getElementById("taste").value;
+      var health = document.getElementById("health").value;
+      var avoid = document.getElementById("avoid").value;
+      var extra = document.getElementById("extra").value.trim();
+
+      var factor = Math.max(1, Math.round((people * days) / 3));
+
+      var veg = [
+        "西红柿 " + (3 * factor) + "个",
+        "青菜 " + (2 * factor) + "把",
+        "土豆 " + (2 * factor) + "个",
+        "胡萝卜 " + (2 * factor) + "根"
+      ];
+
+      var protein = [
+        "鸡蛋 " + (6 * factor) + "个",
+        "豆腐 " + (1 * factor) + "块",
+        "瘦肉 " + (1 * factor) + "份"
+      ];
+
+      var staple = [
+        "大米 " + (2 * factor) + "斤",
+        "面条 " + (1 * factor) + "把"
+      ];
+
+      var fruit = [
+        "苹果 " + (3 * factor) + "个",
+        "香蕉 " + (3 * factor) + "个"
+      ];
+
+      if (budget <= 70) {
+        protein = [
+          "鸡蛋 " + (8 * factor) + "个",
+          "豆腐 " + (2 * factor) + "块"
+        ];
+      }
+
+      if (taste === "高蛋白") {
+        protein = [
+          "鸡蛋 " + (8 * factor) + "个",
+          "鸡胸肉 " + (2 * factor) + "份",
+          "豆腐 " + (2 * factor) + "块",
+          "牛奶 " + (3 * factor) + "袋"
+        ];
+      }
+
+      if (health === "高血压" || avoid === "少盐") {
+        veg.push("芹菜 " + (1 * factor) + "把");
+      }
+
+      if (health === "牙口一般" || taste === "软烂易嚼") {
+        veg.push("冬瓜 " + (1 * factor) + "块");
+      }
+
+      if (avoid === "不吃海鲜") {
+        protein = protein.filter(function(item){ return item.indexOf("鱼") === -1; });
+      }
+
+      var menu = "";
+      for (var i = 1; i <= 3; i++) {
+        menu += "第" + i + "天\n";
+        menu += "早餐：粥、鸡蛋、清淡小菜\n";
+        menu += "午餐：西红柿炒鸡蛋、青菜、米饭\n";
+        menu += "晚餐：豆腐汤、家常炒菜、米饭\n\n";
+      }
+
+      var tips = [
+        "做菜尽量少油少盐。",
+        "先买耐放食材，再补充绿叶菜，减少浪费。",
+        "尽量选择附近菜市场常见食材，方便购买。"
+      ];
+
+      if (health === "高血压" || avoid === "少盐") {
+        tips.push("高血压人群少吃太咸的菜和腌制食品。");
+      }
+      if (health === "糖尿病" || avoid === "少糖") {
+        tips.push("糖尿病人群要注意控制甜食和过甜水果。");
+      }
+      if (health === "牙口一般" || taste === "软烂易嚼") {
+        tips.push("牙口一般时，食材尽量煮软、切小。");
+      }
+
+      finalText =
+        "【老人买菜清单】\n" +
+        "家庭人数：" + people + "人\n" +
+        "计划天数：" + days + "天\n" +
+        "预算：" + budget + "元\n" +
+        "饮食偏好：" + taste + "\n" +
+        "健康情况：" + health + "\n" +
+        "忌口：" + avoid + "\n\n" +
+
+        "【蔬菜类】\n- " + veg.join("\n- ") + "\n\n" +
+        "【肉蛋豆类】\n- " + protein.join("\n- ") + "\n\n" +
+        "【主食类】\n- " + staple.join("\n- ") + "\n\n" +
+        "【水果类】\n- " + fruit.join("\n- ") + "\n\n" +
+        "【三天菜单】\n" + menu +
+        "【饮食提醒】\n- " + tips.join("\n- ");
+
+      if (extra) {
+        finalText += "\n\n【补充说明】\n" + extra;
+      }
+
+      document.getElementById("result").textContent = finalText;
+    }
+
+    function copyText() {
+      if (!finalText) {
+        alert("请先生成买菜清单。");
+        return;
+      }
+      navigator.clipboard.writeText(finalText).then(function() {
+        alert("结果已复制。");
+      }).catch(function() {
+        alert("复制失败，请手动复制。");
+      });
+    }
+  </script>
+</body>
+</html>
